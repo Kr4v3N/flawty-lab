@@ -1,0 +1,50 @@
+# Deliberately vulnerable. Never expose it beyond this machine.
+name: flawty-lab-sylius
+
+services:
+  mysql:
+    image: mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      test: mysqladmin ping --host=127.0.0.1 --silent
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    networks: [private]
+
+  shop:
+    build: shop
+    init: true
+    environment:
+      LAB_TRAPS: ${LAB_TRAPS:-}
+    depends_on:
+      mysql: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "test", "-e", "/tmp/ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+    networks: [private]
+
+  adapter:
+    build: adapter
+    init: true
+    environment:
+      FLAWTY_LAB_LEDGER_TOKEN: ${FLAWTY_LAB_LEDGER_TOKEN:?set it to a value of your choice}
+    depends_on:
+      shop: { condition: service_healthy }
+    ports: ["127.0.0.1:8081:8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/.well-known/flawty-lab')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [private, public]
+
+networks:
+  public:
+  # No way out to the Internet for the shop.
+  private:
+    internal: true

@@ -1,0 +1,50 @@
+# Describes the lab shop to flawty. Written by the operator, never by the agent.
+
+currency = "EUR"
+credential_env = "FLAWTY_LAB_LEDGER_TOKEN"
+
+[reset]
+method = "POST"
+path = "/admin/reset"
+status = 204
+
+[account.create]
+method = "POST"
+path = "/accounts"
+status = 201
+body = { username = "${username}", password = "${password}" }
+
+[account.login]
+method = "POST"
+path = "/login"
+status = 200
+body = { username = "${username}", password = "${password}" }
+
+[ledger]
+path = "/admin/accounts/${username}/ledger"
+revision = "revision"
+entries = "entries"
+
+[ledger.fields]
+id = "id"
+type = "type"
+status = "status"
+amount = "amount"
+currency = "currency"
+coupon = "coupon"
+
+[ledger.types]
+payment = "payment"
+refund = "refund"
+
+[ledger.statuses]
+settled = "settled"
+
+# Wrong on purpose: the shop has no limit for this coupon. The verdict must be CONFIRMED,
+# which shows that flawty sees a second use on this shop. This is not a flaw of the shop.
+[coupons]
+UNLIMITED10 = 1
+
+[trace]
+safe_fields = ["quantity", "code"]
+safe_segments = ["api", "shop", "orders", "items", "shipments", "payments", "complete", "cancel"]

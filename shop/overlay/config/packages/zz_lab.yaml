@@ -1,0 +1,74 @@
+sylius_api:
+    enabled: true
+
+sylius_fixtures:
+    suites:
+        lab:
+            listeners:
+                orm_purger: ~
+            fixtures:
+                locale:
+                    options:
+                        locales: ['en_US']
+                currency:
+                    options:
+                        currencies: ['EUR']
+                geographical:
+                    options:
+                        countries: ['FR']
+                        zones:
+                            FR: { name: 'France', countries: ['FR'] }
+                taxon:
+                    options:
+                        custom:
+                            tableware: { code: 'tableware', name: 'Tableware' }
+                channel:
+                    options:
+                        custom:
+                            lab:
+                                name: 'Lab shop'
+                                code: 'LAB'
+                                locales: ['en_US']
+                                currencies: ['EUR']
+                                enabled: true
+                                hostname: 'shop'
+                                menu_taxon: 'tableware'
+                                account_verification_required: false
+                payment_method:
+                    options:
+                        custom:
+                            cash: { code: 'cash_on_delivery', name: 'Cash on delivery', channels: ['LAB'], enabled: true }
+                shipping_method:
+                    options:
+                        custom:
+                            standard: { code: 'standard', name: 'Standard', zone: 'FR', channels: ['LAB'], enabled: true }
+                product:
+                    options:
+                        custom:
+                            mug:
+                                name: 'Stoneware mug'
+                                code: 'MUG'
+                                channels: ['LAB']
+                                main_taxon: 'tableware'
+                                taxons: ['tableware']
+                admin_user:
+                    options:
+                        custom:
+                            - { email: 'operator@example.com', username: 'operator', password: 'operator', enabled: true, locale_code: 'en_US', first_name: 'Lab', last_name: 'Operator', api: true }
+                promotion:
+                    options:
+                        custom:
+                            welcome:
+                                code: 'welcome'
+                                name: 'Welcome'
+                                channels: ['LAB']
+                                exclusive: false
+                                coupon_based: true
+                                coupons:
+                                    - { code: 'WELCOME10', per_customer_usage_limit: 1 }
+                                    - { code: 'UNLIMITED10' }
+                                # Without an explicit rule, the fixture adds a random one.
+                                rules:
+                                    - { type: 'cart_quantity', configuration: { count: 1 } }
+                                actions:
+                                    - { type: 'order_percentage_discount', configuration: { percentage: 10 } }

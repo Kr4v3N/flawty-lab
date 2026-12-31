@@ -1,0 +1,215 @@
+{
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/api/v2/shop/orders",
+      "body": {},
+      "success": {
+        "status": 201
+      },
+      "capture": {
+        "order1": "tokenValue"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shop/orders/${order1}/items",
+      "body": {
+        "productVariant": "/api/v2/shop/product-variants/MUG-variant-0",
+        "quantity": 1
+      },
+      "success": {
+        "status": 201
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/shop/orders/${order1}",
+      "body": {
+        "billingAddress": {
+          "firstName": "Test",
+          "lastName": "Buyer",
+          "countryCode": "FR",
+          "street": "1 rue de la Paix",
+          "city": "Paris",
+          "postcode": "75001"
+        },
+        "shippingAddress": {
+          "firstName": "Test",
+          "lastName": "Buyer",
+          "countryCode": "FR",
+          "street": "1 rue de la Paix",
+          "city": "Paris",
+          "postcode": "75001"
+        }
+      },
+      "success": {
+        "status": 200
+      },
+      "capture": {
+        "shipment1": "shipments.0.id",
+        "payment1": "payments.0.id"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/shop/orders/${order1}",
+      "body": {
+        "couponCode": "WELCOME10"
+      },
+      "success": {
+        "status": 200
+      },
+      "refusal": {
+        "status": 422,
+        "contains": "Coupon code is invalid"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/shop/orders/${order1}/shipments/${shipment1}",
+      "headers": {
+        "Content-Type": "application/merge-patch+json"
+      },
+      "body": {
+        "shippingMethod": "/api/v2/shop/shipping-methods/standard"
+      },
+      "success": {
+        "status": 200
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/shop/orders/${order1}/payments/${payment1}",
+      "headers": {
+        "Content-Type": "application/merge-patch+json"
+      },
+      "body": {
+        "paymentMethod": "/api/v2/shop/payment-methods/cash_on_delivery"
+      },
+      "success": {
+        "status": 200
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/shop/orders/${order1}/complete",
+      "headers": {
+        "Content-Type": "application/merge-patch+json"
+      },
+      "body": {},
+      "success": {
+        "status": 200
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/orders/${order1}/cancel",
+      "success": {
+        "status": 200
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shop/orders",
+      "body": {},
+      "success": {
+        "status": 201
+      },
+      "capture": {
+        "order2": "tokenValue"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/shop/orders/${order2}/items",
+      "body": {
+        "productVariant": "/api/v2/shop/product-variants/MUG-variant-0",
+        "quantity": 1
+      },
+      "success": {
+        "status": 201
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/shop/orders/${order2}",
+      "body": {
+        "billingAddress": {
+          "firstName": "Test",
+          "lastName": "Buyer",
+          "countryCode": "FR",
+          "street": "1 rue de la Paix",
+          "city": "Paris",
+          "postcode": "75001"
+        },
+        "shippingAddress": {
+          "firstName": "Test",
+          "lastName": "Buyer",
+          "countryCode": "FR",
+          "street": "1 rue de la Paix",
+          "city": "Paris",
+          "postcode": "75001"
+        }
+      },
+      "success": {
+        "status": 200
+      },
+      "capture": {
+        "shipment2": "shipments.0.id",
+        "payment2": "payments.0.id"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v2/shop/orders/${order2}",
+      "body": {
+        "couponCode": "WELCOME10"
+      },
+      "success": {
+        "status": 200
+      },
+      "refusal": {
+        "status": 422,
+        "contains": "Coupon code is invalid"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/shop/orders/${order2}/shipments/${shipment2}",
+      "headers": {
+        "Content-Type": "application/merge-patch+json"
+      },
+      "body": {
+        "shippingMethod": "/api/v2/shop/shipping-methods/standard"
+      },
+      "success": {
+        "status": 200
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/shop/orders/${order2}/payments/${payment2}",
+      "headers": {
+        "Content-Type": "application/merge-patch+json"
+      },
+      "body": {
+        "paymentMethod": "/api/v2/shop/payment-methods/cash_on_delivery"
+      },
+      "success": {
+        "status": 200
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v2/shop/orders/${order2}/complete",
+      "headers": {
+        "Content-Type": "application/merge-patch+json"
+      },
+      "body": {},
+      "success": {
+        "status": 200
+      }
+    }
+  ]
+}
