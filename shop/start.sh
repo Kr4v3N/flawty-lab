@@ -1,5 +1,7 @@
 #!/bin/sh
 set -e
+# Left by an earlier start of the same container: the shop is not ready yet.
+rm -f /tmp/ready
 for trap_name in $(echo "$LAB_TRAPS" | tr ',' ' '); do
     case "$trap_name" in
         unpaid-orders-forgotten | client-price-trusted) echo "Trap on: $trap_name" ;;

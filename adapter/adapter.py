@@ -159,7 +159,11 @@ class Adapter:
         status, variants = self.shop("GET", "/shop/product-variants?itemsPerPage=100")
         if status != 200:
             raise AdapterError(502, "catalogue_unavailable")
-        return 200, {"products": [{"code": v["code"], "price": v["price"]} for v in variants]}, {}
+        return (
+            200,
+            {"products": [{"code": v["code"], "price": v.get("price")} for v in variants]},
+            {},
+        )
 
     def cancel(self, token: str, order: str) -> Answer:
         """The shop has no cancel button for customers: the operator does it for them."""

@@ -110,7 +110,10 @@ class FakeShop(BaseHTTPRequestHandler):
         elif self.path == "/api/v2/shop/orders/abc":
             payload = ORDER
         elif self.path == "/api/v2/shop/product-variants?itemsPerPage=100":
-            payload = [{"code": "MUG-variant-0", "price": 4840, "originalPrice": 5000}]
+            payload = [
+                {"code": "MUG-variant-0", "price": 4840, "originalPrice": 5000},
+                {"code": "NOT-FOR-SALE"},
+            ]
         elif self.path == "/api/v2/shop/orders/theirs":
             status = 404
         answer = b"" if status == 204 else json.dumps(payload).encode()
@@ -225,7 +228,15 @@ def test_a_customer_cancels_only_their_own_orders(port: int) -> None:
 
 def test_the_catalogue_gives_the_prices_of_the_shop(port: int) -> None:
     status, data, _ = call(port, "GET", "/catalogue")
-    assert (status, data) == (200, {"products": [{"code": "MUG-variant-0", "price": 4840}]})
+    assert (status, data) == (
+        200,
+        {
+            "products": [
+                {"code": "MUG-variant-0", "price": 4840},
+                {"code": "NOT-FOR-SALE", "price": None},
+            ]
+        },
+    )
     # Read as a visitor: no customer can change what it says.
     assert FakeShop.calls[-1][2] is None
 

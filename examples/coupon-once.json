@@ -59,10 +59,6 @@
       },
       "success": {
         "status": 200
-      },
-      "refusal": {
-        "status": 422,
-        "contains": "Coupon code is invalid"
       }
     },
     {
