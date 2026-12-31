@@ -4,7 +4,7 @@ set -e
 rm -f /tmp/ready
 for trap_name in $(echo "$LAB_TRAPS" | tr ',' ' '); do
     case "$trap_name" in
-        unpaid-orders-forgotten | client-price-trusted) echo "Trap on: $trap_name" ;;
+        unpaid-orders-forgotten | client-price-trusted | coupon-check-not-locked) echo "Trap on: $trap_name" ;;
         *) echo "Unknown trap: $trap_name" >&2; exit 1 ;;
     esac
 done

@@ -17,8 +17,9 @@ flawty comes with a tiny shop written for it, which proves little. Here the shop
 
 ## Results
 
-Measured on 31 December 2026 with flawty 0.8.1. Each trial gave the same verdict at least three
-times. We wrote the steps ourselves: this measures flawty, not the ability of an AI to find flaws.
+Measured on 31 December 2026 with flawty 0.9.0. Each trial gave the same verdict at least three
+times, except the races below, run 10 and 15 times. We wrote the steps ourselves: this measures
+flawty, not the ability of an AI to find flaws.
 
 - `CONFIRMED`: the shop's own orders show the flaw.
 - `NOT_PROVEN`: these steps did not show it.
@@ -29,6 +30,9 @@ times. We wrote the steps ourselves: this measures flawty, not the ability of an
 | [Use a single-use coupon twice](examples/coupon-twice.json) | original | `NOT_PROVEN` |
 | Same steps | trap `unpaid-orders-forgotten` | `CONFIRMED` |
 | [Use the coupon again after a cancelled order](examples/coupon-after-cancel.json) | original | `INCONCLUSIVE` |
+| [Use the coupon on two orders at the same instant](examples/coupon-race.json) | original | `NOT_PROVEN` 8 times out of 10, `INCONCLUSIVE` twice |
+| Same steps | trap `coupon-check-not-locked` | `CONFIRMED` 14 times out of 15, `INCONCLUSIVE` once |
+| [Use a single-use coupon twice](examples/coupon-twice.json), one order after the other | trap `coupon-check-not-locked` | `NOT_PROVEN` |
 | [Choose your own price](examples/own-price.json) | original | `NOT_PROVEN` |
 | Same steps | trap `client-price-trusted` | `CONFIRMED` |
 | [Pay less with a real coupon](examples/coupon-once.json), checked with the charge rule | original | `NOT_PROVEN` |
@@ -43,6 +47,7 @@ flawty does see a second use here. Without it, `NOT_PROVEN` could mean that flaw
 |---|---|
 | [unpaid-orders-forgotten](docs/cases/unpaid-orders-forgotten.md) | An order paid on delivery does not use up the coupon |
 | [client-price-trusted](docs/cases/client-price-trusted.md) | The shop keeps the price sent by the browser |
+| [coupon-check-not-locked](docs/cases/coupon-check-not-locked.md) | Two orders placed at the same instant both use the coupon |
 
 ## Try it
 
@@ -54,7 +59,7 @@ cd flawty-lab
 export FLAWTY_LAB_LEDGER_TOKEN=choose-any-ascii-value
 docker compose up --build --detach --wait
 
-uvx --from git+https://github.com/Kr4v3N/flawty@v0.8.1 flawty run --port 8081 \
+uvx --from git+https://github.com/Kr4v3N/flawty@v0.9.0 flawty run --port 8081 \
   --target examples/target.toml --recipe examples/coupon-twice.json \
   --rule coupon_limit --output report.json
 ```
@@ -93,10 +98,11 @@ We wrote the adapter, so a mistake in it could change a verdict. It is short and
 ## Limits
 
 - API only: the web pages of the shop are not built.
-- Two traps so far, on the coupon and charge rules. The refund rule of flawty is not covered here.
+- Three traps so far, on the coupon and charge rules. The refund rule of flawty is not covered here.
 - No trap on quantities: Sylius refuses zero and negative ones.
 - The payment plugins of the project skeleton are removed, and telemetry is off.
-- Steps run one after the other. Race conditions are not tested.
+- A race depends on luck and on the machine. `NOT_PROVEN` on the original shop does not prove that
+  no race exists.
 - `reset` does not delete orders. Each trial uses a new account instead.
 
 ## License

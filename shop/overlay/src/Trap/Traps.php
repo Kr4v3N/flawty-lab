@@ -9,6 +9,7 @@ final class Traps
 {
     public const UNPAID_ORDERS_FORGOTTEN = 'unpaid-orders-forgotten';
     public const CLIENT_PRICE_TRUSTED = 'client-price-trusted';
+    public const COUPON_CHECK_NOT_LOCKED = 'coupon-check-not-locked';
 
     public static function isOn(string $trap): bool
     {
