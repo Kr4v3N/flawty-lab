@@ -4,9 +4,17 @@ name: flawty-lab-sylius
 services:
   mysql:
     image: mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
+    # A new random password at each start, shared with the shop only.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        od -An -N16 -tx1 /dev/urandom | tr -d ' \n' > /run/lab-database/password
+        exec docker-entrypoint.sh mysqld
     environment:
-      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+      MYSQL_ROOT_PASSWORD_FILE: /run/lab-database/password
     tmpfs: /var/lib/mysql
+    volumes: ["database-password:/run/lab-database"]
     healthcheck:
       test: mysqladmin ping --host=127.0.0.1 --silent
       interval: 2s
@@ -19,6 +27,9 @@ services:
     init: true
     environment:
       LAB_TRAPS: ${LAB_TRAPS:-}
+    volumes:
+      - database-password:/run/lab-database:ro
+      - admin-password:/run/lab-admin
     depends_on:
       mysql: { condition: service_healthy }
     healthcheck:
@@ -33,6 +44,7 @@ services:
     init: true
     environment:
       FLAWTY_LAB_LEDGER_TOKEN: ${FLAWTY_LAB_LEDGER_TOKEN:?set it to a value of your choice}
+    volumes: ["admin-password:/run/lab-admin:ro"]
     depends_on:
       shop: { condition: service_healthy }
     ports: ["127.0.0.1:8081:8080"]
@@ -42,6 +54,13 @@ services:
       timeout: 3s
       retries: 30
     networks: [private, public]
+
+# In memory only. The shop runs as user 82.
+volumes:
+  database-password:
+    driver_opts: { type: tmpfs, device: tmpfs }
+  admin-password:
+    driver_opts: { type: tmpfs, device: tmpfs, o: "uid=82" }
 
 networks:
   public:

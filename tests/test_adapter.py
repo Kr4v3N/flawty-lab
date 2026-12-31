@@ -4,6 +4,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
@@ -87,6 +88,8 @@ class FakeShop(BaseHTTPRequestHandler):
 
     emails: ClassVar[list[str]] = []
 
+    admin_logins: ClassVar[list[dict[str, str]]] = []
+
     def _handle(self) -> None:
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         if b'"email"' in body:
@@ -99,6 +102,7 @@ class FakeShop(BaseHTTPRequestHandler):
         elif self.path.endswith("/customers/token"):
             payload = {"token": "customer-jwt"}
         elif self.path.endswith("/administrators/token"):
+            self.admin_logins.append(json.loads(body))
             payload = {"token": "admin-jwt"}
         elif self.path == "/api/v2/shop/orders?itemsPerPage=100":
             # As in the real shop, the list says neither the coupon nor the total.
@@ -122,10 +126,20 @@ class FakeShop(BaseHTTPRequestHandler):
 
 
 @pytest.fixture
-def port() -> Iterator[int]:
+def admin_password(tmp_path: Path) -> Path:
+    path = tmp_path / "admin-password"
+    path.write_text("first-password")
+    return path
+
+
+@pytest.fixture
+def port(admin_password: Path) -> Iterator[int]:
     FakeShop.calls = []
+    FakeShop.admin_logins = []
     shop = ThreadingHTTPServer(("127.0.0.1", 0), FakeShop)
-    adapter = serve(Adapter("127.0.0.1", shop.server_address[1], TOKEN), "127.0.0.1", 0)
+    adapter = serve(
+        Adapter("127.0.0.1", shop.server_address[1], TOKEN, admin_password), "127.0.0.1", 0
+    )
     for server in (shop, adapter):
         threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     yield adapter.server_address[1]
@@ -214,6 +228,24 @@ def test_the_catalogue_gives_the_prices_of_the_shop(port: int) -> None:
     assert (status, data) == (200, {"products": [{"code": "MUG-variant-0", "price": 4840}]})
     # Read as a visitor: no customer can change what it says.
     assert FakeShop.calls[-1][2] is None
+
+
+def test_the_admin_password_follows_each_restart_of_the_shop(
+    port: int, admin_password: Path
+) -> None:
+    cookie = log_in(port)
+    for password in ("first-password", "second-password"):
+        admin_password.write_text(password)
+        assert call(port, "POST", "/orders/abc/cancel", Cookie=cookie)[0] == 200
+        assert FakeShop.admin_logins[-1]["password"] == password
+
+
+def test_without_an_admin_password_nothing_is_cancelled(port: int, admin_password: Path) -> None:
+    cookie = log_in(port)
+    admin_password.unlink()
+    status, data, _ = call(port, "POST", "/orders/abc/cancel", Cookie=cookie)
+    assert (status, data) == (502, {"error": "operator_login_failed"})
+    assert not any("/admin/" in path for _, path, _ in FakeShop.calls)
 
 
 def test_the_marker_is_public(port: int) -> None:

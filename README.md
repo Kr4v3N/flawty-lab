@@ -5,7 +5,7 @@ It is the practice ground of [flawty](https://github.com/Kr4v3N/flawty), a tool 
 business logic flaws with no AI in the verdict. Each flaw comes with a case study.
 
 > **Deliberately vulnerable.** Run it on your own machine only. It listens on `127.0.0.1`,
-> the shop has no access to the Internet, and the passwords are public.
+> the shop has no access to the Internet, and its passwords are random.
 
 ## Why
 

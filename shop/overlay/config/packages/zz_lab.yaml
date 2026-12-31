@@ -54,7 +54,7 @@ sylius_fixtures:
                 admin_user:
                     options:
                         custom:
-                            - { email: 'operator@example.com', username: 'operator', password: 'operator', enabled: true, locale_code: 'en_US', first_name: 'Lab', last_name: 'Operator', api: true }
+                            - { email: 'operator@example.com', username: 'operator', password: '%env(LAB_ADMIN_PASSWORD)%', enabled: true, locale_code: 'en_US', first_name: 'Lab', last_name: 'Operator', api: true }
                 promotion:
                     options:
                         custom:

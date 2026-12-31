@@ -13,6 +13,7 @@ import secrets
 import sys
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
 MAX_BODY_BYTES = 64 * 1024
@@ -81,9 +82,8 @@ class Adapter:
     host: str
     port: int
     operator_token: str
-    admin: dict[str, str] = field(
-        default_factory=lambda: {"email": "operator@example.com", "password": "operator"}
-    )
+    admin_password: Path
+    """Written by the shop. It changes each time the shop starts, so it is read when needed."""
     sessions: dict[str, str] = field(default_factory=dict)
     """Session cookie to customer token."""
     customers: dict[str, str] = field(default_factory=dict)
@@ -166,8 +166,12 @@ class Adapter:
         status, data = self.shop("GET", f"/shop/orders/{order}", token)
         if status != 200:
             return status, data, {}
+        try:
+            admin = {"email": "operator@example.com", "password": self.admin_password.read_text()}
+        except OSError:
+            raise AdapterError(502, "operator_login_failed") from None
         status, data = self.shop(
-            "POST", "/admin/administrators/token", body=json.dumps(self.admin).encode()
+            "POST", "/admin/administrators/token", body=json.dumps(admin).encode()
         )
         if status != 200:
             raise AdapterError(502, "operator_login_failed")
@@ -258,7 +262,8 @@ def main() -> None:
     if not token:
         sys.exit("Set FLAWTY_LAB_LEDGER_TOKEN to a value of your choice.")
     # Inside the container only. Compose publishes the port on 127.0.0.1.
-    with serve(Adapter("shop", 8000, token), "0.0.0.0", 8080) as server:
+    adapter = Adapter("shop", 8000, token, Path("/run/lab-admin/password"))
+    with serve(adapter, "0.0.0.0", 8080) as server:
         server.serve_forever()
 
 

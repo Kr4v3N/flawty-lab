@@ -6,6 +6,11 @@ for trap_name in $(echo "$LAB_TRAPS" | tr ',' ' '); do
         *) echo "Unknown trap: $trap_name" >&2; exit 1 ;;
     esac
 done
+# Both passwords are random and new at each start, so no one can know them in advance.
+DATABASE_URL="mysql://root:$(cat /run/lab-database/password)@mysql/lab?serverVersion=8.4.0&charset=utf8mb4"
+LAB_ADMIN_PASSWORD=$(php -r 'echo bin2hex(random_bytes(16));')
+export DATABASE_URL LAB_ADMIN_PASSWORD
+printf %s "$LAB_ADMIN_PASSWORD" > /run/lab-admin/password
 bin/console doctrine:database:create --if-not-exists --no-interaction
 bin/console doctrine:migrations:migrate --no-interaction --quiet
 bin/console sylius:fixtures:load lab --no-interaction
