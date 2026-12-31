@@ -17,8 +17,12 @@ from typing import Any
 
 MAX_BODY_BYTES = 64 * 1024
 API = "/api/v2"
-# No percent sign and no "..": the path cannot leave the customer API.
-CUSTOMER_PATH = re.compile(rf"{API}/shop/(?!.*\.\.)[A-Za-z0-9_~./-]+(\?[A-Za-z0-9_=&./-]*)?")
+# Only what a checkout needs. The path is sent as is, so nothing else may get through:
+# the shop would read ".../index.php/api/v2/admin/..." as an operator path.
+CUSTOMER_PATH = re.compile(
+    rf"{API}/shop/orders"
+    r"(/[A-Za-z0-9_~-]+(/items|/shipments/[0-9]+|/payments/[0-9]+|/complete)?)?"
+)
 ACCOUNT = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 Answer = tuple[int, Any, dict[str, str]]
@@ -191,7 +195,7 @@ def _account(body: bytes) -> dict[str, str]:
         raise AdapterError(400, "invalid_body") from None
     if not isinstance(username, str) or not ACCOUNT.fullmatch(username):
         raise AdapterError(400, "invalid_username")
-    return {"email": f"{username}@example.com", "password": password}
+    return {"email": f"{username}@customer.example.com", "password": password}
 
 
 def serve(adapter: Adapter, host: str, port: int) -> ThreadingHTTPServer:

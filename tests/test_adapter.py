@@ -66,8 +66,12 @@ def test_an_unknown_order_state_is_reported_as_is() -> None:
 class FakeShop(BaseHTTPRequestHandler):
     calls: ClassVar[list[tuple[str, str, str | None]]] = []
 
+    emails: ClassVar[list[str]] = []
+
     def _handle(self) -> None:
-        self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if b'"email"' in body:
+            self.emails.append(json.loads(body)["email"])
         self.calls.append((self.command, self.path, self.headers.get("Authorization")))
         status = 200
         payload: Any = {}
@@ -84,11 +88,11 @@ class FakeShop(BaseHTTPRequestHandler):
             payload = ORDER
         elif self.path == "/api/v2/shop/orders/theirs":
             status = 404
-        body = b"" if status == 204 else json.dumps(payload).encode()
+        answer = b"" if status == 204 else json.dumps(payload).encode()
         self.send_response(status)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(len(answer)))
         self.end_headers()
-        self.wfile.write(body)
+        self.wfile.write(answer)
 
     do_GET = do_POST = do_PATCH = do_PUT = _handle
 
@@ -145,6 +149,10 @@ def test_the_customer_token_stays_in_the_adapter(port: int) -> None:
         "/api/v2/admin/orders",
         "/api/v2/shop/../admin/orders",
         "/api/v2/shop/%2e%2e/admin/orders",
+        "/api/v2/shop/index.php/api/v2/admin/orders",
+        "/api/v2/shop/public/index.php/api/v2/admin/orders",
+        "/api/v2/shop/customers/token",
+        "/api/v2/shop/orders/abc?state=new",
         "/admin/login",
         "/",
     ],
@@ -154,6 +162,12 @@ def test_only_the_customer_api_is_reachable(port: int, path: str) -> None:
     before = len(FakeShop.calls)
     assert call(port, "GET", path, Cookie=cookie)[0] in (403, 404)
     assert len(FakeShop.calls) == before
+
+
+def test_a_customer_cannot_take_the_email_of_the_operator(port: int) -> None:
+    account = {**ACCOUNT, "username": "operator"}
+    call(port, "POST", "/accounts", account)
+    assert FakeShop.emails[-1] == "operator@customer.example.com"
 
 
 def test_the_ledger_needs_the_operator_token(port: int) -> None:
