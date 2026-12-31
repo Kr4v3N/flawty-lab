@@ -32,6 +32,12 @@ status = "status"
 amount = "amount"
 currency = "currency"
 coupon = "coupon"
+lines = "items"
+
+[ledger.fields.line]
+product = "code"
+unit_price = "unit_price"
+quantity = "quantity"
 
 [ledger.types]
 payment = "payment"
@@ -44,6 +50,12 @@ settled = "settled"
 [coupons]
 WELCOME10 = 1
 
+# The prices that any visitor sees, read apart from the orders.
+[catalogue]
+path = "/catalogue"
+products = "products"
+fields = { product = "code", price = "price" }
+
 [trace]
-safe_fields = ["quantity", "code"]
+safe_fields = ["quantity", "code", "unitPrice"]
 safe_segments = ["api", "shop", "orders", "items", "shipments", "payments", "complete", "cancel"]

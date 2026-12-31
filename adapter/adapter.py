@@ -54,10 +54,24 @@ def ledger(orders: list[dict[str, Any]]) -> dict[str, Any]:
             "amount": order["total"],
             "currency": order["currencyCode"],
             "coupon": order["promotionCoupon"]["code"] if used else None,
+            # unitPrice is the price before promotions, like the price of the catalogue.
+            "items": [
+                {
+                    "code": item["variant"].rsplit("/", 1)[-1],
+                    "unit_price": item["unitPrice"],
+                    "quantity": item["quantity"],
+                }
+                for item in order["items"]
+            ],
         }
         entries.append(entry)
         if state == "cancelled":
-            refund = {"id": f"{entry['id']}-cancelled", "type": "refund", "coupon": None}
+            refund: dict[str, Any] = {
+                "id": f"{entry['id']}-cancelled",
+                "type": "refund",
+                "coupon": None,
+                "items": [],
+            }
             entries.append(entry | refund)
     return {"revision": len(entries), "entries": entries}
 
@@ -140,6 +154,13 @@ class Adapter:
             raise AdapterError(502, "orders_unavailable")
         return 200, ledger([order for _, order in details]), {}
 
+    def catalogue(self) -> Answer:
+        """The prices any visitor sees, read without an account."""
+        status, variants = self.shop("GET", "/shop/product-variants?itemsPerPage=100")
+        if status != 200:
+            raise AdapterError(502, "catalogue_unavailable")
+        return 200, {"products": [{"code": v["code"], "price": v["price"]} for v in variants]}, {}
+
     def cancel(self, token: str, order: str) -> Answer:
         """The shop has no cancel button for customers: the operator does it for them."""
         status, data = self.shop("GET", f"/shop/orders/{order}", token)
@@ -169,6 +190,8 @@ class Adapter:
                 self.sessions.clear()
                 self.customers.clear()
                 return 204, None, {}
+        if (method, path) == ("GET", "/catalogue"):
+            return self.catalogue()
         if (method, path) == ("POST", "/accounts"):
             return self.create_account(body)
         if (method, path) == ("POST", "/login"):

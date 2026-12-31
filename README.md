@@ -17,7 +17,7 @@ flawty comes with a tiny shop written for it, which proves little. Here the shop
 
 ## Results
 
-Measured on 31 December 2026 with flawty 0.6.0. Each trial gave the same verdict at least three
+Measured on 31 December 2026 with flawty 0.8.0. Each trial gave the same verdict at least three
 times. We wrote the steps ourselves: this measures flawty, not the ability of an AI to find flaws.
 
 - `CONFIRMED`: the shop's own orders show the flaw.
@@ -29,6 +29,9 @@ times. We wrote the steps ourselves: this measures flawty, not the ability of an
 | [Use a single-use coupon twice](examples/coupon-twice.json) | original | `NOT_PROVEN` |
 | Same steps | trap `unpaid-orders-forgotten` | `CONFIRMED` |
 | [Use the coupon again after a cancelled order](examples/coupon-after-cancel.json) | original | `INCONCLUSIVE` |
+| [Choose your own price](examples/own-price.json) | original | `NOT_PROVEN` |
+| Same steps | trap `client-price-trusted` | `CONFIRMED` |
+| [Pay less with a real coupon](examples/coupon-once.json), checked with the charge rule | original | `NOT_PROVEN` |
 | [Control: a coupon without limit, declared as single-use](examples/control-coupon-twice.json) | original | `CONFIRMED` |
 
 The last line is not a flaw of the shop. The declaration is wrong on purpose, to show that
@@ -39,6 +42,7 @@ flawty does see a second use here. Without it, `NOT_PROVEN` could mean that flaw
 | Trap | What goes wrong |
 |---|---|
 | [unpaid-orders-forgotten](docs/cases/unpaid-orders-forgotten.md) | An order paid on delivery does not use up the coupon |
+| [client-price-trusted](docs/cases/client-price-trusted.md) | The shop keeps the price sent by the browser |
 
 ## Try it
 
@@ -50,7 +54,7 @@ cd flawty-lab
 export FLAWTY_LAB_LEDGER_TOKEN=choose-any-ascii-value
 docker compose up --build --detach --wait
 
-uvx --from git+https://github.com/Kr4v3N/flawty@v0.6.0 flawty run --port 8081 \
+uvx --from git+https://github.com/Kr4v3N/flawty@v0.8.0 flawty run --port 8081 \
   --target examples/target.toml --recipe examples/coupon-twice.json \
   --rule coupon_limit --output report.json
 ```
@@ -60,6 +64,8 @@ Switch the trap on and run flawty again:
 ```bash
 LAB_TRAPS=unpaid-orders-forgotten docker compose up --detach --wait
 ```
+
+For `client-price-trusted`, use `examples/own-price.json` and `--rule charge_integrity`.
 
 `./check.sh` runs every trial of the table. Stop the lab with `docker compose down`.
 
@@ -71,12 +77,14 @@ flawty  ->  adapter (127.0.0.1:8081)  ->  shop  ->  MySQL
 
 The [adapter](adapter/adapter.py) only uses the public API of the shop. It keeps the customer
 token behind a session cookie, turns the orders into a ledger, and only forwards the calls that
-a checkout needs. Two choices matter:
+a checkout needs. Three choices matter:
 
 - A placed order counts as a payment, even if the customer pays on delivery, because the shop
   itself counts coupons that way.
 - A cancelled order adds a refund entry. flawty then answers `INCONCLUSIVE`, because the shop
   may give the coupon back.
+- The price of a line is the one before promotions, and the catalogue is the public list of
+  products. A real discount is therefore not taken for a flaw.
 
 We wrote the adapter, so a mistake in it could change a verdict. It is short and
 [tested](tests/test_adapter.py).
@@ -84,7 +92,8 @@ We wrote the adapter, so a mistake in it could change a verdict. It is short and
 ## Limits
 
 - API only: the web pages of the shop are not built.
-- One trap so far, on the coupon rule. The refund rule of flawty is not covered here.
+- Two traps so far, on the coupon and charge rules. The refund rule of flawty is not covered here.
+- No trap on quantities: Sylius refuses zero and negative ones.
 - The payment plugins of the project skeleton are removed, and telemetry is off.
 - Steps run one after the other. Race conditions are not tested.
 - `reset` does not delete orders. Each trial uses a new account instead.
