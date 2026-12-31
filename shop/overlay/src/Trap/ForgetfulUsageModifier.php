@@ -9,7 +9,7 @@ use Sylius\Component\Core\Promotion\Modifier\OrderPromotionsUsageModifier;
 use Sylius\Component\Core\Promotion\Modifier\OrderPromotionsUsageModifierInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
 
-/** Sylius checks the limit again when the order is placed. The flaw drops this second check. */
+/** Sylius locks the coupon and checks its limit again when the order is saved. The flaw drops this check. */
 #[AsDecorator('sylius.modifier.promotion.order_usage', priority: -100)]
 final class ForgetfulUsageModifier implements OrderPromotionsUsageModifierInterface
 {
@@ -29,6 +29,8 @@ final class ForgetfulUsageModifier implements OrderPromotionsUsageModifierInterf
 
     private function modifier(): OrderPromotionsUsageModifierInterface
     {
-        return Traps::isOn(Traps::UNPAID_ORDERS_FORGOTTEN) ? new OrderPromotionsUsageModifier() : $this->inner;
+        $withoutCheck = Traps::isOn(Traps::UNPAID_ORDERS_FORGOTTEN) || Traps::isOn(Traps::COUPON_CHECK_NOT_LOCKED);
+
+        return $withoutCheck ? new OrderPromotionsUsageModifier() : $this->inner;
     }
 }
