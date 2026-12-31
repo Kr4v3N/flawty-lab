@@ -23,7 +23,6 @@ COPY start.sh /usr/local/bin/start-shop
 
 ENV SYLIUS_TELEMETRY_ENABLED=0 \
     MAILER_DSN=null://null \
-    DATABASE_URL="mysql://root@mysql/lab?serverVersion=8.4.0&charset=utf8mb4" \
     PHP_CLI_SERVER_WORKERS=4
 RUN bin/console lexik:jwt:generate-keypair --no-interaction \
     && bin/console cache:warmup --no-optional-warmers \

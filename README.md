@@ -5,7 +5,7 @@ It is the practice ground of [flawty](https://github.com/Kr4v3N/flawty), a tool 
 business logic flaws with no AI in the verdict. Each flaw comes with a case study.
 
 > **Deliberately vulnerable.** Run it on your own machine only. It listens on `127.0.0.1`,
-> the shop has no access to the Internet, and the passwords are public.
+> the shop has no access to the Internet, and its passwords are random.
 
 ## Why
 
@@ -17,7 +17,7 @@ flawty comes with a tiny shop written for it, which proves little. Here the shop
 
 ## Results
 
-Measured on 31 December 2026 with flawty 0.8.0. Each trial gave the same verdict at least three
+Measured on 31 December 2026 with flawty 0.8.1. Each trial gave the same verdict at least three
 times. We wrote the steps ourselves: this measures flawty, not the ability of an AI to find flaws.
 
 - `CONFIRMED`: the shop's own orders show the flaw.
@@ -54,7 +54,7 @@ cd flawty-lab
 export FLAWTY_LAB_LEDGER_TOKEN=choose-any-ascii-value
 docker compose up --build --detach --wait
 
-uvx --from git+https://github.com/Kr4v3N/flawty@v0.8.0 flawty run --port 8081 \
+uvx --from git+https://github.com/Kr4v3N/flawty@v0.8.1 flawty run --port 8081 \
   --target examples/target.toml --recipe examples/coupon-twice.json \
   --rule coupon_limit --output report.json
 ```
@@ -68,6 +68,7 @@ LAB_TRAPS=unpaid-orders-forgotten docker compose up --detach --wait
 For `client-price-trusted`, use `examples/own-price.json` and `--rule charge_integrity`.
 
 `./check.sh` runs every trial of the table. Stop the lab with `docker compose down`.
+If MySQL restarts, stop the whole lab and start it again: its data is only in memory.
 
 ## How it works
 

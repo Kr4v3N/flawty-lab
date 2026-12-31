@@ -3,7 +3,7 @@
 set -eu
 : "${FLAWTY_LAB_LEDGER_TOKEN:=lab-check}"
 export FLAWTY_LAB_LEDGER_TOKEN
-FLAWTY=${FLAWTY:-uvx --from git+https://github.com/Kr4v3N/flawty@v0.8.0 flawty}
+FLAWTY=${FLAWTY:-uvx --from git+https://github.com/Kr4v3N/flawty@v0.8.1 flawty}
 report=$(mktemp)
 trap 'rm -f "$report"' EXIT
 
