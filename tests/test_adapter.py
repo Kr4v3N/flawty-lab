@@ -19,7 +19,25 @@ ORDER = {
     "currencyCode": "EUR",
     "promotionCoupon": {"code": "WELCOME10"},
     "orderPromotionTotal": -968,
+    "items": [
+        {
+            "variant": "/api/v2/shop/product-variants/MUG-variant-0",
+            "quantity": 2,
+            "unitPrice": 4840,
+            "discountedUnitPrice": 4356,
+        }
+    ],
 }
+
+
+def test_a_payment_lists_its_lines_before_any_discount() -> None:
+    assert ledger([ORDER])["entries"][0]["items"] == [
+        {"code": "MUG-variant-0", "unit_price": 4840, "quantity": 2}
+    ]
+
+
+def test_a_refund_has_no_lines() -> None:
+    assert ledger([ORDER | {"state": "cancelled"}])["entries"][1]["items"] == []
 
 
 def test_a_placed_order_is_a_settled_payment() -> None:
@@ -33,6 +51,7 @@ def test_a_placed_order_is_a_settled_payment() -> None:
                 "amount": 8933,
                 "currency": "EUR",
                 "coupon": "WELCOME10",
+                "items": [{"code": "MUG-variant-0", "unit_price": 4840, "quantity": 2}],
             }
         ],
     }
@@ -86,6 +105,8 @@ class FakeShop(BaseHTTPRequestHandler):
             payload = [{"tokenValue": "abc", "state": "new"}]
         elif self.path == "/api/v2/shop/orders/abc":
             payload = ORDER
+        elif self.path == "/api/v2/shop/product-variants?itemsPerPage=100":
+            payload = [{"code": "MUG-variant-0", "price": 4840, "originalPrice": 5000}]
         elif self.path == "/api/v2/shop/orders/theirs":
             status = 404
         answer = b"" if status == 204 else json.dumps(payload).encode()
@@ -186,6 +207,13 @@ def test_a_customer_cancels_only_their_own_orders(port: int) -> None:
     assert not any("/admin/" in path for _, path, _ in FakeShop.calls)
     assert call(port, "POST", "/orders/abc/cancel", Cookie=cookie)[0] == 200
     assert FakeShop.calls[-1] == ("PATCH", "/api/v2/admin/orders/abc/cancel", "Bearer admin-jwt")
+
+
+def test_the_catalogue_gives_the_prices_of_the_shop(port: int) -> None:
+    status, data, _ = call(port, "GET", "/catalogue")
+    assert (status, data) == (200, {"products": [{"code": "MUG-variant-0", "price": 4840}]})
+    # Read as a visitor: no customer can change what it says.
+    assert FakeShop.calls[-1][2] is None
 
 
 def test_the_marker_is_public(port: int) -> None:
