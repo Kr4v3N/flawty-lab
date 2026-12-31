@@ -1,8 +1,8 @@
 # flawty-lab
 
 A real open source shop engine, with business logic flaws that you switch on one by one.
-It is the practice ground of [flawty](https://github.com/Kr4v3N/flawty), and each flaw comes
-with a case study.
+It is the practice ground of [flawty](https://github.com/Kr4v3N/flawty), a tool that proves
+business logic flaws with no AI in the verdict. Each flaw comes with a case study.
 
 > **Deliberately vulnerable.** Run it on your own machine only. It listens on `127.0.0.1`,
 > the shop has no access to the Internet, and the passwords are public.
@@ -17,7 +17,12 @@ flawty comes with a tiny shop written for it, which proves little. Here the shop
 
 ## Results
 
-Measured on 31 December 2026 with flawty 0.6.0, same verdict three times in a row.
+Measured on 31 December 2026 with flawty 0.6.0. Each trial gave the same verdict at least three
+times. We wrote the steps ourselves: this measures flawty, not the ability of an AI to find flaws.
+
+- `CONFIRMED`: the shop's own orders show the flaw.
+- `NOT_PROVEN`: these steps did not show it.
+- `INCONCLUSIVE`: the data does not allow a verdict.
 
 | Trial | Shop | Verdict |
 |---|---|---|
@@ -65,7 +70,8 @@ flawty  ->  adapter (127.0.0.1:8081)  ->  shop  ->  MySQL
 ```
 
 The [adapter](adapter/adapter.py) only uses the public API of the shop. It keeps the customer
-token behind a session cookie and turns the orders into a ledger. Two choices matter:
+token behind a session cookie, turns the orders into a ledger, and only forwards the calls that
+a checkout needs. Two choices matter:
 
 - A placed order counts as a payment, even if the customer pays on delivery, because the shop
   itself counts coupons that way.
@@ -78,6 +84,7 @@ We wrote the adapter, so a mistake in it could change a verdict. It is short and
 ## Limits
 
 - API only: the web pages of the shop are not built.
+- One trap so far, on the coupon rule. The refund rule of flawty is not covered here.
 - The payment plugins of the project skeleton are removed, and telemetry is off.
 - Steps run one after the other. Race conditions are not tested.
 - `reset` does not delete orders. Each trial uses a new account instead.
@@ -88,4 +95,4 @@ We wrote the adapter, so a mistake in it could change a verdict. It is short and
 [NOTICE](NOTICE). Sylius is a trademark of Sylius sp. z o.o. This project is not affiliated
 with, sponsored by or approved by them.
 
-If you find a real flaw in Sylius, report it [privately to them](https://github.com/Sylius/Sylius/security).
+If you find a mistake in this lab, open an issue. If you find a real flaw in Sylius, report it [privately to them](https://github.com/Sylius/Sylius/security).
