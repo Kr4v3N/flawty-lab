@@ -3,7 +3,7 @@
 set -eu
 : "${FLAWTY_LAB_LEDGER_TOKEN:=lab-check}"
 export FLAWTY_LAB_LEDGER_TOKEN
-FLAWTY=${FLAWTY:-uvx --from git+https://github.com/Kr4v3N/flawty@v0.9.0 flawty}
+FLAWTY=${FLAWTY:-uvx --from git+https://github.com/Kr4v3N/flawty@v0.10.0 flawty}
 report=$(mktemp)
 trap 'rm -f "$report"' EXIT
 
@@ -21,6 +21,8 @@ expect CONFIRMED target-control control-coupon-twice
 expect INCONCLUSIVE target coupon-after-cancel
 # The two orders do not always meet: then the second one gets another answer.
 expect "NOT_PROVEN INCONCLUSIVE" target coupon-race
+# Two logins of the same account: the original shop still holds.
+expect "NOT_PROVEN INCONCLUSIVE" target coupon-race-two-logins
 expect NOT_PROVEN target own-price charge_integrity
 expect NOT_PROVEN target coupon-once charge_integrity
 
@@ -40,4 +42,10 @@ for try in 1 2 3 4 5; do
     case "$answer" in "CONFIRMED "*) break ;; esac
 done
 case "$answer" in "CONFIRMED "*) ;; *) echo "the race never succeeded" >&2; exit 1 ;; esac
+# The same race won with a separate login per simultaneous request (flawty 0.10.0).
+for try in 1 2 3 4 5; do
+    expect "CONFIRMED NOT_PROVEN INCONCLUSIVE" target coupon-race-two-logins
+    case "$answer" in "CONFIRMED "*) break ;; esac
+done
+case "$answer" in "CONFIRMED "*) ;; *) echo "the two-login race never succeeded" >&2; exit 1 ;; esac
 echo "All verdicts are as expected"

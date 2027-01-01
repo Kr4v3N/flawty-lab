@@ -17,9 +17,9 @@ flawty comes with a tiny shop written for it, which proves little. Here the shop
 
 ## Results
 
-Measured on 31 December 2026 with flawty 0.9.0. Each trial gave the same verdict at least three
-times, except the races below, run 10 and 15 times. We wrote the steps ourselves: this measures
-flawty, not the ability of an AI to find flaws.
+Measured with flawty 0.10.0 (the races on 1 January 2027, the rest on 31 December 2026). Each
+trial gave the same verdict at least three times, except the races below, run 10 to 15 times. We
+wrote the steps ourselves: this measures flawty, not the ability of an AI to find flaws.
 
 - `CONFIRMED`: the shop's own orders show the flaw.
 - `NOT_PROVEN`: these steps did not show it.
@@ -32,6 +32,8 @@ flawty, not the ability of an AI to find flaws.
 | [Use the coupon again after a cancelled order](examples/coupon-after-cancel.json) | original | `INCONCLUSIVE` |
 | [Use the coupon on two orders at the same instant](examples/coupon-race.json) | original | `NOT_PROVEN` 8 times out of 10, `INCONCLUSIVE` twice |
 | Same steps | trap `coupon-check-not-locked` | `CONFIRMED` 14 times out of 15, `INCONCLUSIVE` once |
+| [Same race, a separate login per request](examples/coupon-race-two-logins.json) | original | `NOT_PROVEN` 10 times out of 10 |
+| Same steps | trap `coupon-check-not-locked` | `CONFIRMED` 10 times out of 10 |
 | [Use a single-use coupon twice](examples/coupon-twice.json), one order after the other | trap `coupon-check-not-locked` | `NOT_PROVEN` |
 | [Choose your own price](examples/own-price.json) | original | `NOT_PROVEN` |
 | Same steps | trap `client-price-trusted` | `CONFIRMED` |
@@ -59,7 +61,7 @@ cd flawty-lab
 export FLAWTY_LAB_LEDGER_TOKEN=choose-any-ascii-value
 docker compose up --build --detach --wait
 
-uvx --from git+https://github.com/Kr4v3N/flawty@v0.9.0 flawty run --port 8081 \
+uvx --from git+https://github.com/Kr4v3N/flawty@v0.10.0 flawty run --port 8081 \
   --target examples/target.toml --recipe examples/coupon-twice.json \
   --rule coupon_limit --output report.json
 ```
